@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀온 시범 구현물</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 실제로 출시된 학생용 협업 앱처럼, 차분하고 친절하게
+   IDEA: 팀플 온도계와 등불 — 기여할수록 따뜻해지고 불이 켜진다
+   PICTURE: 휴대폰 화면 그 자체(온도계, 가상 현실 작업실의 등불 장면)
+   COLOUR and TYPE: 팀온 초록 #1f8a6d, 온도 주황 #ff9d2e, 잉크 남색 / Noto Sans KR
+   LAYOUT: 넓은 화면은 왼쪽 안내 + 오른쪽 휴대폰, 휴대폰에서는 앱만 전체 화면 */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f0,#0f1614);--panel:light-dark(#ffffff,#18211e);--soft:light-dark(#f4f6f5,#1f2a26);
+--ink:light-dark(#17202e,#eef3f1);--sub:light-dark(#5b6b67,#a9b8b3);--line:light-dark(#e3e8e6,#2c3934);
+--green:#1f8a6d;--green2:light-dark(#e6f5ef,#173a30);--orange:#ff9d2e;--red:#e0303f;--navy:#2e3a55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:clamp(24px,5vw,64px);align-items:start}
+.guide h1{font-size:clamp(32px,4vw,46px);line-height:1.08;margin:18px 0 10px;text-wrap:balance}
+.guide .lead{color:var(--sub);margin:0 0 26px;max-width:34em}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:22px}
+.brand b{color:var(--orange)}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.steps button{border:0;background:none;padding:0;color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.note{font-size:13px;color:var(--sub);margin-top:16px}
+.phone{position:sticky;top:20px;background:var(--panel);border-radius:40px;border:10px solid #141a19;box-shadow:0 30px 60px rgba(0,0,0,.18);height:min(860px,calc(100vh - 40px));min-height:640px;display:flex;flex-direction:column;overflow:hidden}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);padding:0}.guide{display:none}.phone{position:static;border:0;border-radius:0;height:100vh;height:100dvh;min-height:0;box-shadow:none}}
+.top{display:flex;align-items:center;gap:10px;padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.top .t{font-weight:700;font-size:17px;flex:1}
+.top small{color:var(--sub);font-weight:500}
+.iconbtn{border:0;background:var(--soft);color:var(--ink);border-radius:12px;min-height:40px;padding:0 12px;font-size:14px}
+.scr{flex:1;overflow-y:auto;padding:16px 16px 24px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--panel)}
+.tabs button{border:0;background:none;color:var(--sub);min-height:60px;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabs button[aria-current=page]{color:var(--green);font-weight:700}
+.tabs svg{width:22px;height:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:17px}
+.muted{color:var(--sub);font-size:14px}
+.temp{display:flex;align-items:flex-end;gap:16px}
+.thermo{width:30px;height:120px;border-radius:15px;background:var(--soft);position:relative;overflow:hidden;flex:none;border:1px solid var(--line)}
+.thermo i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffb35c,var(--orange));transition:height .8s}
+.big{font-size:clamp(52px,14vw,64px);font-weight:900;line-height:1;color:var(--orange);letter-spacing:-2px}
+.big span{font-size:.45em;letter-spacing:0}
+.delta{font-weight:700;font-size:15px}
+.up{color:var(--green)}.dn{color:var(--red)}
+.rows{list-style:none;padding:0;margin:8px 0 0}
+.rows li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.rows li b{white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:14px;border:0;background:var(--green);color:#fff;font-weight:700;font-size:15px}
+.btn.ghost{background:var(--green2);color:var(--green)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.rec{background:var(--green2);border-color:transparent}
+.lock{font-size:13px;color:var(--sub);text-align:center;margin:6px 0 0}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.c-done{background:var(--green2);color:var(--green)}.c-todo{background:#fff1df;color:#b5650b}.c-doing{background:var(--soft);color:var(--sub)}.c-miss{background:#fde4e6;color:var(--red)}
+.task{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task .n{flex:1}
+.task .n b{display:block;font-size:15px}
+.mine{background:#fff8ec;border-radius:12px;padding:10px 12px;margin:0 -12px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mine{background:#33291a}}
+:root[data-theme=dark] .mine{background:#33291a}
+.mt li{font-size:15px;margin:4px 0}
+.hl{background:#fff1df;color:#8a4c06;border-radius:6px;padding:0 4px}
+.people{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.p{text-align:center;font-size:13px}
+.av{width:52px;height:52px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:18px;position:relative}
+.av.ok::after{content:"✓";position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--green);font-size:13px;display:grid;place-items:center;border:2px solid var(--panel)}
+.recbar{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:20px;padding:14px;border-radius:16px;background:var(--soft);color:var(--sub)}
+.recbar.on{background:#fde4e6;color:var(--red)}
+.dot{width:14px;height:14px;border-radius:50%;background:currentColor}
+.on .dot{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.scene{border-radius:20px;overflow:hidden;background:#162343;margin-bottom:12px;aspect-ratio:4/3}
+.scene svg{width:100%;height:100%;display:block}
+.lan{transition:fill .6s}
+.chat{display:grid;gap:8px}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg .av{width:32px;height:32px;font-size:13px;margin:0}
+.msg div{background:var(--soft);border-radius:4px 14px 14px 14px;padding:8px 12px;font-size:14px}
+.msg small{display:block;color:var(--sub);font-size:12px}
+.send{display:flex;gap:8px;margin-top:12px}
+.send input{flex:1;font:16px "Noto Sans KR",sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:0 12px;min-height:46px}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center}
+.drop img,.drop svg{max-width:100%;border-radius:12px;display:block;margin:0 auto 12px}
+.scanbox{position:relative;overflow:hidden;border-radius:12px}
+.scanbox .beam{position:absolute;left:0;right:0;height:30%;background:linear-gradient(transparent,rgba(160,120,255,.55),transparent);animation:sweep 1.4s linear infinite}
+@keyframes sweep{from{top:-30%}to{top:100%}}
+.steps3{display:flex;gap:6px;margin-bottom:14px}
+.steps3 span{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps3 span.on{background:var(--green)}
+.mem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.mem:first-of-type{border-top:0}
+.bar{grid-column:1/-1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--orange);border-radius:5px;transition:width .8s}
+.me{background:#fff8ec;margin:0 -12px;padding:14px 12px;border-radius:14px}
+:root[data-theme=dark] .me{background:#33291a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .me{background:#33291a}}
+.fig{position:relative;height:150px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.start{display:flex;flex-direction:column;justify-content:center;min-height:100%;text-align:center;padding:10px 6px}
+.start .logo{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:10px}
+.start .word{font-size:64px;font-weight:900;letter-spacing:-3px;line-height:1}
+.start .word b{color:var(--orange)}
+.start p{color:var(--sub);margin:6px 0 30px;text-wrap:balance}
+.role{display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:18px;padding:16px;margin-bottom:10px}
+.role .av{margin:0;flex:none}
+.role b{display:block;font-size:17px}
+.phone{isolation:isolate}.toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);opacity:0;background:#17202e;color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;white-space:nowrap;transition:.3s;pointer-events:none;z-index:5}
+.toast.show{opacity:1;transform:translateX(-50%)}
+[hidden]{display:none!important}
+@media(max-width:860px){.phone{position:relative;top:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="guide">
+    <div class="brand"><svg width="40" height="40" viewBox="0 0 200 200" aria-hidden="true"><use href="#logo"/></svg><span>팀<b>온</b></span></div>
+    <h1>팀온 시범 구현물</h1>
+    <p class="lead">기여는 기록되고, 참여는 이어지고, 평가는 공정하게. 영상 속 3조의 강다영이 되어 직접 눌러 보세요.</p>
+    <ol class="steps">
+      <li><div>홈에서 <b>내 팀플 온도</b>와 내려간 이유를 확인하고, <button data-go="home">작은 일 추천</button>으로 대본 도입부를 맡아요.</div></li>
+      <li><div><button data-go="minutes">AI 회의록</button>에서 놓친 회의 2개와 내 담당 업무를 확인해요.</div></li>
+      <li><div><button data-go="meeting">오프라인 회의</button>에서 녹음에 동의하면, 4명 모두 동의해야 REC가 켜져요.</div></li>
+      <li><div><button data-go="scan">스캔 인증</button>으로 손글씨 대본을 올리고 팀원 확인을 받아요.</div></li>
+      <li><div><button data-go="room">가상 현실 작업실</button>에서 기여만큼 켜진 등불을 봐요.</div></li>
+      <li><div>마지막으로 <button data-go="report">교수 요약 리포트</button>에서 내 변화가 어떻게 보이는지 확인해요.</div></li>
+    </ol>
+    <p class="note">예시 데이터로 만든 시범 화면이에요. 누른 결과는 이 화면에서만 바뀌고, 새로 열면 처음부터 시작해요.</p>
+  </section>
+  <div class="phone" id="phone">
+    <div class="top" id="top"></div>
+    <main class="scr" id="scr" tabindex="-1"></main>
+    <nav class="tabs" id="tabs" aria-label="메뉴"></nav>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb38c"/><stop offset="1" stop-color="#17594a"/></linearGradient>
+<radialGradient id="lam" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#fff3cf"/><stop offset=".45" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9d2e"/></radialGradient>
+<symbol id="logo" viewBox="0 0 200 200"><circle cx="76" cy="100" r="50" fill="none" stroke="url(#lg)" stroke-width="18"/><circle cx="124" cy="100" r="50" fill="none" stroke="#ff9d2e" stroke-width="18"/><path d="M100 58 A50 50 0 0 1 100 142 A50 50 0 0 1 100 58" fill="url(#lam)"/><path d="M76 50 A50 50 0 0 1 100 58" fill="none" stroke="url(#lg)" stroke-width="18"/></symbol>
+</defs></svg>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ME="강다영";
+const AV={"김승혁":"#2e3a55","강다영":"#e08aa0","팀원 C":"#5b8def","팀원 D":"#8f7aa8","공익태":"#1f8a6d"};
+const av=(n,cls="")=>`<div class="av ${cls}" style="background:${AV[n]}" aria-hidden="true">${n[n.length-1]==="C"||n[n.length-1]==="D"?n.slice(-1):n.slice(1,2)}</div>`;
+let S;
+function reset(){S={role:null,temp:36.1,hist:[{t:"시작",v:36.5},{t:"회의 불참",v:36.3},{t:"마감 지남",v:36.1}],
+reasons:[{txt:"맡은 일 마감 지남",d:-0.2},{txt:"회의 2회 불참",d:-0.2}],
+tasks:[{id:"a",name:"일정 조율",who:"김승혁",st:"done"},{id:"b",name:"설문 정리",who:"팀원 C",st:"done"},
+{id:"c",name:"자료 조사",who:"강다영",st:"done",note:"담당자 불참 → 김승혁이 대신 진행"},
+{id:"d",name:"발표 대본 도입부",who:null,st:"todo",due:"D-5"},{id:"e",name:"발표 슬라이드",who:"팀원 D",st:"doing",due:"D-3"}],
+lan:6,read:false,meet:"idle",agree:{},extra:[],scan:0,photo:null,
+chat:[{w:"김승혁",m:"자료 조사 정리해서 올렸어요."},{w:"팀원 C",m:"설문 결과 그래프 넣었습니다!"}]}}
+reset();
+const r1=v=>Math.round(v*10)/10;
+function bump(d,txt){S.temp=r1(S.temp+d);S.reasons.unshift({txt,d});S.hist.push({t:txt,v:S.temp})}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),2200)}
+const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',tasks:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',meeting:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',room:'<path d="M12 3c-3 0-5 2-5 5 0 4 5 8 5 8s5-4 5-8c0-3-2-5-5-5zM12 16v5M9 21h6"/>'};
+const TABS=[["home","홈"],["tasks","할 일"],["meeting","회의"],["room","작업실"]];
+const TITLE={home:"팀온 · 3조",tasks:"할 일 현황판",minutes:"AI 회의록",meeting:"오프라인 팀플",scan:"스캔 인증",room:"가상 현실 작업실",report:"요약 리포트 · 3조"};
+const V={};
+V.start=()=>`<div class="start"><div class="logo"><svg width="86" height="86" viewBox="0 0 200 200" aria-hidden="true"><use href="#logo"/></svg><div class="word">팀<b>온</b></div></div>
+<p>기여는 기록되고, 참여는 이어지고, 평가는 공정하게</p>
+<button class="role" data-role="student">${av(ME)}<span><b>학생으로 체험하기</b><span class="muted">3조 강다영 · 2학년</span></span></button>
+<button class="role" data-role="prof">${av("공익태")}<span><b>교수로 체험하기</b><span class="muted">공익태 교수 · 요약 리포트</span></span></button>
+<p class="note">예시 데이터로 만든 시범 화면이에요.</p></div>`;
+V.home=()=>{const t=S.tasks.find(x=>x.id==="d");const pct=Math.max(5,Math.min(100,(S.temp-35.5)/3.5*100));const d=r1(S.temp-36.5);
+let rec;
+if(!t.who)rec=`<h3>지금 할 수 있는 작은 일</h3><p class="muted">아직 담당자가 없는 <b>발표 대본 도입부</b>가 있어요. 1쪽만 써 볼까요?</p><button class="btn full" data-act="take">내가 맡기</button>`;
+else if(t.st!=="done")rec=`<h3>도입부, 손글씨도 괜찮아요</h3><p class="muted">노트에 쓴 대본을 사진으로 올리면 팀원 확인 후 기여로 남아요.</p><button class="btn full" data-go="scan">스캔 인증하러 가기</button>`;
+else rec=`<h3>등불이 하나 켜졌어요</h3><p class="muted">대본 도입부가 팀원 확인을 받았어요. 작업실에서 확인해 보세요.</p><button class="btn ghost full" data-go="room">작업실 보기</button>`;
+return `<p class="muted" style="margin:0 0 10px">안녕하세요, ${ME} 님</p>
+<div class="card"><div class="temp"><div class="thermo"><i style="height:${pct}%"></i></div><div><div class="muted">내 팀플 온도</div><div class="big">${S.temp.toFixed(1)}<span>℃</span></div>
+<div class="delta ${d>=0?"up":"dn"}">${d>=0?"▲":"▼"} ${Math.abs(d).toFixed(1)}℃ <span class="muted" style="font-weight:500">(시작 36.5℃)</span></div></div></div>
+<ul class="rows">${S.reasons.slice(0,5).map(r=>`<li><span>${r.txt}</span><b class="${r.d>0?"up":"dn"}">${r.d>0?"+":""}${r.d.toFixed(1)}℃</b></li>`).join("")}</ul>
+<p class="lock">🔒 내 온도는 나와 교수님만 볼 수 있어요</p></div>
+<div class="card rec">${rec}</div>
+<div class="card"><h3>놓친 회의 AI 회의록 ${S.read?"":"<span class='chip c-miss'>새 2개</span>"}</h3><p class="muted">빠진 회의의 요약과 내가 맡은 일을 확인하세요.</p><button class="btn ghost full" data-go="minutes">회의록 보기</button></div>`};
+V.tasks=()=>{const done=S.tasks.filter(t=>t.st==="done").length;
+return `<div class="card"><h3>3조 진행률 ${done}/${S.tasks.length}</h3><div class="bar"><i style="width:${done/S.tasks.length*100}%;background:var(--green)"></i></div>
+<div style="margin-top:8px">${S.tasks.map(t=>{const mine=t.who===ME;const chip=t.st==="done"?'<span class="chip c-done">완료</span>':t.st==="doing"?'<span class="chip c-doing">진행 중</span>':'<span class="chip c-todo">할 일</span>';
+let act="";if(t.id==="d"&&!t.who)act=`<button class="btn" data-act="take">맡기</button>`;else if(t.id==="d"&&t.st!=="done")act=`<button class="btn" data-go="scan">인증</button>`;
+return `<div class="task ${mine&&t.id==="d"?"mine":""}"><div class="n"><b>${t.name}</b><span class="muted">${t.who?t.who:"담당자 없음"}${t.due?" · "+t.due:""}${t.note?"<br>"+t.note:""}</span></div>${act||chip}</div>`}).join("")}</div></div>
+<p class="note">맡은 일을 끝내고 팀원 확인을 받으면 온도가 오르고 작업실 등불이 켜져요.</p>`};
+const MEETS=[{n:"1차 회의",d:"10월 28일 · 온라인 가상 현실 작업실",miss:true,sum:["발표 주제 확정 · 역할 분담","<span class='hl'>자료 조사 담당: 강다영</span> (마감 11월 2일)"]},
+{n:"2차 회의",d:"11월 4일 · 온라인 가상 현실 작업실",miss:true,sum:["설문 결과 정리 · 슬라이드 초안","<span class='hl'>자료 조사 (담당: 강다영) → 담당자 불참으로 김승혁이 대신 진행</span>","발표 대본 담당자 미정"]}];
+V.minutes=()=>`${[...MEETS,...S.extra].map(m=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${m.n}</h3>${m.miss?'<span class="chip c-miss">불참</span>':'<span class="chip c-done">참석</span>'}</div>
+<p class="muted" style="margin:0 0 6px">${m.d}</p><p style="margin:8px 0 2px;font-weight:700;font-size:14px">🤖 AI 요약</p><ul class="mt">${m.sum.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")}
+${S.read?'<p class="lock">확인 완료 · 대화 원문은 저장되지 않고 요약만 남아요</p>':'<button class="btn full" data-act="read">확인했어요</button>'}`;
+const TEAM=["김승혁",ME,"팀원 C","팀원 D"];
+V.meeting=()=>{const n=TEAM.filter(x=>S.agree[x]).length;const on=S.meet==="rec";
+if(S.meet==="done")return `<div class="card"><h3>회의가 끝났어요</h3><p class="muted">AI 회의록이 만들어졌고, 원본 녹음은 분석 후 삭제됐어요.</p><ul class="rows"><li><span>오프라인 회의 참석</span><b class="up">+0.2℃</b></li><li><span>회의에서 의견 제시</span><b class="up">+0.1℃</b></li></ul></div><button class="btn full" data-go="minutes">새 회의록 보기</button>`;
+return `<div class="card"><h3>협업 강의실 · 3조 테이블</h3><p class="muted">파티션이 올라왔어요. 녹음은 팀원 전원이 동의해야 시작돼요.</p>
+<div class="people">${TEAM.map(x=>`<div class="p">${av(x,S.agree[x]?"ok":"")}${x===ME?"나":x}</div>`).join("")}</div>
+<div class="recbar ${on?"on":""}" role="status"><span class="dot"></span>${on?"REC":"대기"} · 동의 ${n}/4</div></div>
+${S.agree[ME]?(on?`<button class="btn full" data-act="end">회의 끝내기</button>`:'<p class="lock">다른 팀원의 동의를 기다리는 중…</p>'):`<button class="btn full" data-act="agree">녹음에 동의</button><button class="btn ghost full" style="margin-top:8px" data-act="deny">동의하지 않음</button>`}
+<p class="lock">우리 팀 목소리만 녹음 · 원본은 분석 후 삭제</p>`};
+const NOTE='<svg viewBox="0 0 320 200" aria-label="손글씨 대본 예시"><rect width="320" height="200" rx="12" fill="#fffdf6"/>'+Array.from({length:8},(_,i)=>`<line x1="24" x2="296" y1="${40+i*20}" y2="${40+i*20}" stroke="#d9e3f0"/><path d="M28 ${36+i*20} q20 -6 40 0 t40 0 t40 0 t${40+(i%3)*20} 0" stroke="#33415c" stroke-width="2" fill="none"/>`).join("")+'<text x="24" y="24" font-size="13" fill="#33415c" font-weight="700">발표 대본 · 도입부</text></svg>';
+V.scan=()=>{const t=S.tasks.find(x=>x.id==="d");
+if(!t.who)return `<div class="card"><h3>먼저 일을 맡아 주세요</h3><p class="muted">발표 대본 도입부를 맡으면 스캔 인증을 할 수 있어요.</p><button class="btn full" data-act="take">대본 도입부 맡기</button></div>`;
+const img=S.photo?`<img src="${S.photo}" alt="올린 사진">`:NOTE;
+const bars=`<div class="steps3">${[1,2,3].map(i=>`<span class="${S.scan>=i?"on":""}"></span>`).join("")}</div>`;
+if(S.scan===0)return `${bars}<div class="card"><h3>손글씨 대본 올리기</h3><div class="drop">${NOTE}<label class="btn full" for="file">사진 올리기</label><input id="file" type="file" accept="image/*" hidden><button class="btn ghost full" style="margin-top:8px" data-act="sample">예시 사진으로 체험</button></div></div>`;
+if(S.scan===1)return `${bars}<div class="card"><h3>스캔하는 중…</h3><div class="scanbox">${img}<div class="beam"></div></div><p class="muted">글씨와 페이지를 인식하고 있어요.</p></div>`;
+if(S.scan===2)return `${bars}<div class="card"><h3>팀원 확인 요청</h3><div class="scanbox">${img}</div><div class="msg" style="margin-top:12px">${av("김승혁")}<div><small>김승혁</small>확인하는 중이에요…</div></div></div>`;
+return `${bars}<div class="card rec"><h3>✓ 승혁님이 확인했어요</h3><p class="muted">발표 대본 도입부가 기여로 기록됐어요.</p><ul class="rows"><li><span>대본 도입부 작성</span><b class="up">+0.3℃</b></li><li><span>대본 초안 인증 · 팀원 확인</span><b class="up">+0.3℃</b></li></ul></div><button class="btn full" data-go="room">작업실 등불 보기</button>`};
+function scene(){const L=Array.from({length:10},(_,i)=>{const x=30+i*29;const y=58-Math.sin(i/9*Math.PI)*18;const on=i<S.lan;return `<g><line x1="${x}" y1="${y-14}" x2="${x}" y2="${y-8}" stroke="#2a2018"/><ellipse class="lan" cx="${x}" cy="${y}" rx="9" ry="11" fill="${on?"url(#lam)":"#6e6a62"}"/>${on?`<circle cx="${x}" cy="${y}" r="18" fill="#ffc85a" opacity=".18"/>`:""}</g>`}).join("");
+const tr=[[20,170,46],[300,165,50],[70,150,30],[260,150,32],[150,140,26]].map(([x,y,s])=>`<path d="M${x} ${y-s*2}l${s*.8} ${s*2}h-${s*1.6}z" fill="#1f5a3a"/>`).join("");
+return `<svg viewBox="0 0 320 240" role="img" aria-label="가상 현실 작업실, 등불 ${S.lan}개 켜짐"><rect width="320" height="240" fill="#1b2b52"/><circle cx="270" cy="34" r="14" fill="#fff4d6"/>${tr}
+<path d="M16 46 Q160 92 304 46" stroke="#2a2018" fill="none"/>${L}<ellipse cx="160" cy="200" rx="140" ry="40" fill="#8a5a33"/><ellipse cx="160" cy="196" rx="100" ry="26" fill="#e9dcc0"/><rect x="118" y="172" width="84" height="18" rx="3" fill="#7a4a28"/>
+<g><circle cx="140" cy="160" r="12" fill="#f3cfb3"/><path d="M128 158a12 12 0 0 1 24 0z" fill="#1a1a1a"/><rect x="128" y="171" width="24" height="16" rx="8" fill="#2e3a55"/></g>
+${S.tasks.find(x=>x.id==="d").who?`<g><circle cx="182" cy="160" r="12" fill="#f3cfb3"/><path d="M170 158a12 12 0 0 1 24 0z" fill="#5a3825"/><circle cx="194" cy="166" r="4" fill="#f4a3b8"/><rect x="170" y="171" width="24" height="16" rx="8" fill="#e8dcc6"/></g>`:""}</svg>`}
+V.room=()=>`<div class="scene">${scene()}</div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>우리 작업실 등불</h3><b style="color:var(--orange);font-size:22px">${S.lan}/10</b></div><p class="muted" style="margin:0">맡은 일 완료와 회의 참석이 쌓일수록 등불이 켜져요.</p></div>
+<div class="card"><h3>3조 채팅</h3><div class="chat">${S.chat.map(c=>`<div class="msg">${av(c.w)}<div><small>${c.w===ME?"나":c.w}</small>${c.m}</div></div>`).join("")}</div>
+<form class="send" id="send"><input id="msg" aria-label="메시지" placeholder="메시지 입력" autocomplete="off"><button class="btn">보내기</button></form></div>`;
+V.report=()=>{const meetN=6+(S.meet==="done"?1:0);const myTasks=S.tasks.filter(t=>t.who===ME&&t.st==="done"&&t.id!=="c").length;
+const M=[{n:"김승혁",t:38.6,at:"10/10",w:"일정 조율 · 회의 진행 · 자료 조사(대신 진행)",c:6},{n:ME,t:S.temp,at:`${meetN}/${S.meet==="done"?9:8}`,w:myTasks?"발표 대본 도입부":"아직 완료한 일 없음",c:S.scan>=3?1:0},{n:"팀원 C",t:37.6,at:"9/10",w:"설문 정리",c:4},{n:"팀원 D",t:37.3,at:"9/10",w:"발표 슬라이드",c:3}];
+return `<span class="chip c-done">🔒 대화 내용은 표시되지 않아요</span><div class="card" style="margin-top:12px">${M.map(m=>`<div class="mem ${m.n===ME?"me":""}"><b>${m.n}</b><b style="color:var(--orange)">${m.t.toFixed(1)}℃</b><div class="bar"><i style="width:${Math.max(4,(m.t-35.5)/3.5*100)}%"></i></div><span class="muted" style="grid-column:1/-1">회의 참석 ${m.at} · 팀원 확인 작업 ${m.c}건<br>맡은 일: ${m.w}</span></div>`).join("")}</div>
+<div class="card"><h3>강다영 · 온도 변화</h3><div class="fig"><svg id="chart"></svg></div><p class="muted" style="margin:8px 0 0">초반 불참으로 내려갔지만, 이후 기록된 참여가 온도에 반영돼요.</p></div>
+<p class="note">교수는 기록 요약을 근거로 보고, 최종 성적은 직접 판단해요.</p>`};
+function chart(){const s=$("#chart");if(!s)return;const W=s.clientWidth,H=s.clientHeight,h=S.hist,lo=35.6,hi=39;const x=i=>16+i*(W-32)/Math.max(1,h.length-1),y=v=>H-24-(v-lo)/(hi-lo)*(H-40);
+s.innerHTML=`<line x1="12" x2="${W-12}" y1="${y(36.5)}" y2="${y(36.5)}" stroke="currentColor" opacity=".2" stroke-dasharray="4 4"/><text x="${W-12}" y="${y(36.5)-6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">시작 36.5</text>
+<polyline points="${h.map((p,i)=>x(i)+","+y(p.v)).join(" ")}" fill="none" stroke="#ff9d2e" stroke-width="3"/>${h.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4.5" fill="#ff9d2e"/>`).join("")}
+<text x="${x(h.length-1)}" y="${y(h[h.length-1].v)-10}" text-anchor="end" font-size="13" font-weight="700" fill="#ff9d2e">${h[h.length-1].v.toFixed(1)}℃</text>`}
+new ResizeObserver(chart).observe($("#scr"));
+let cur="start";
+function render(){const v=cur;const top=$("#top"),tabs=$("#tabs");
+if(v==="start"){top.innerHTML=`<span class="t">팀온</span>`;tabs.hidden=true}
+else if(v==="report"){top.innerHTML=`<button class="iconbtn" data-go="start" aria-label="처음으로">←</button><span class="t">${TITLE.report}<br><small>공익태 교수</small></span>`;tabs.hidden=true}
+else{top.innerHTML=`${["minutes","scan"].includes(v)?`<button class="iconbtn" data-go="home" aria-label="홈으로">←</button>`:`<svg width="30" height="30" viewBox="0 0 200 200" aria-hidden="true"><use href="#logo"/></svg>`}<span class="t">${TITLE[v]}</span><button class="iconbtn" data-act="reset">처음부터</button>`;
+tabs.hidden=false;tabs.innerHTML=TABS.map(([k,l])=>`<button data-go="${k}" ${k===v||(k==="home"&&["minutes","scan"].includes(v))?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("")}
+$("#scr").innerHTML=V[v]();$("#scr").scrollTop=0;chart();
+const f=$("#file");if(f)f.addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{S.photo=r.result;startScan()};r.readAsDataURL(file)});
+const sf=$("#send");if(sf)sf.addEventListener("submit",e=>{e.preventDefault();const m=$("#msg").value.trim();if(!m)return;S.chat.push({w:ME,m:m.replace(/[<>&]/g,"")});render();});}
+function go(v){if(!V[v])v="start";if(v!=="start"&&v!=="report"&&!S.role)S.role="student";cur=v;if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);render()}
+function startScan(){S.scan=1;render();setTimeout(()=>{S.scan=2;render();setTimeout(()=>{S.scan=3;const t=S.tasks.find(x=>x.id==="d");t.st="done";bump(0.3,"대본 도입부 작성");bump(0.3,"대본 초안 인증 · 팀원 확인");S.lan=Math.min(10,S.lan+1);S.chat.push({w:"김승혁",m:"도입부 좋아요! 확인했어요 👍"});render();toast("승혁님이 확인했어요 ✓  등불 +1")},1600)},1600)}
+const ACT={take(){const t=S.tasks.find(x=>x.id==="d");t.who=ME;S.chat.push({w:ME,m:"그동안 죄송했어요. 대본 도입부는 제가 맡을게요!"},{w:"김승혁",m:"좋아요, 같이 작업해요."});toast("발표 대본 도입부를 맡았어요");go("tasks")},
+read(){S.read=true;render();toast("회의록을 확인했어요")},
+agree(){S.agree[ME]=true;render();const others=TEAM.filter(x=>x!==ME);others.forEach((x,i)=>setTimeout(()=>{S.agree[x]=true;if(i===others.length-1){S.meet="rec";toast("전원 동의 · 녹음 시작")}if(cur==="meeting")render()},700*(i+1)))},
+deny(){toast("한 명이라도 동의하지 않으면 녹음은 시작되지 않아요")},
+end(){S.meet="done";bump(0.2,"오프라인 회의 참석");bump(0.1,"회의에서 의견 제시");S.lan=Math.min(10,S.lan+1);
+S.extra.push({n:"3차 회의",d:"11월 19일 · 협업 강의실 (전원 동의 녹음)",miss:false,sum:["<span class='hl'>강다영: 도입부를 문제 상황부터 보여 주자고 제안</span>","발표 순서 확정 · 리허설 금요일 21시","대본 마무리 담당: 강다영"]});render();toast("AI 회의록이 만들어졌어요")},
+sample(){S.photo=null;startScan()},reset(){reset();toast("처음 상태로 돌아갔어요");go("home")}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-act],[data-role]");if(!b)return;
+if(b.dataset.role){S.role=b.dataset.role;go(S.role==="prof"?"report":"home");return}
+if(b.dataset.go){go(b.dataset.go);if(innerWidth>860&&b.closest(".guide"))$("#scr").focus();return}
+const a=ACT[b.dataset.act];if(a)a()});
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h!==cur)go(h)});
+go(location.hash.slice(1)||"start");
+}
+</script>
+</body>
+</html>

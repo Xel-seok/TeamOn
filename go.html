@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀온 작업실 입장</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(160deg, #e9f3ec, #f8efe0); color: #222; text-align: center; }
+  .card { background: #fff; border-radius: 20px; padding: 32px 28px; width: min(380px, 90vw); box-shadow: 0 12px 40px rgba(0,0,0,.12); }
+  h1 { margin: 0 0 6px; color: #2e9b6a; font-size: 26px; }
+  p { color: #555; line-height: 1.6; }
+  .spin { width: 34px; height: 34px; border: 4px solid #e3ece7; border-top-color: #2e9b6a; border-radius: 50%; margin: 16px auto; animation: r 1s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 10px 18px; background: #2e9b6a; color: #fff; cursor: pointer; margin-top: 8px; }
+  .muted { font-size: 13px; color: #888; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>팀온</h1>
+  <div id="msg"><div class="spin"></div><p>우리 조 작업실을 찾는 중이에요…</p></div>
+</div>
+<script>
+// 이 페이지는 '고정 QR'이 가리키는 안내판이에요.
+// 팀온 서버(start-online.bat)가 켜지면 go.json 에 오늘의 주소를 적고, 이 페이지가 그 주소로 넘겨 줘요.
+const msg = document.getElementById('msg');
+const show = (html) => { msg.innerHTML = html; };
+const retry = '<button onclick="location.reload()">다시 확인</button>';
+const ago = (ts) => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+
+async function reachable(url) {
+  // 작업실 서버가 실제로 켜져 있는지 확인 (6초 안에 응답이 없으면 꺼진 것으로 봄)
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+  try { await fetch(url + '/static/style.css?ping=' + Date.now(), { mode: 'no-cors', signal: ctl.signal, cache: 'no-store' }); return true; }
+  catch { return false; } finally { clearTimeout(t); }
+}
+
+(async () => {
+  let info;
+  try {
+    const r = await fetch('go.json?t=' + Date.now(), { cache: 'no-store' });
+    info = await r.json();
+  } catch {
+    return show(`<p>안내 정보를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</p>${retry}`);
+  }
+  if (!info.open || !info.url) {
+    return show(`<p>지금은 작업실이 <b>닫혀 있어요</b>.<br>작업실을 여는 사람이 서버를 켜면 들어올 수 있어요.</p>
+      ${info.updated ? `<p class="muted">마지막으로 닫힌 때: ${ago(info.updated)}</p>` : ''}
+      <p class="muted">방금 켰다면 1~2분 뒤에 다시 확인해 주세요.</p>${retry}`);
+  }
+  if (await reachable(info.url)) return location.replace(info.url);
+  show(`<p>작업실 주소가 <b>응답하지 않아요</b>.<br>서버가 방금 꺼졌거나 다시 켜지는 중일 수 있어요.</p>
+    <p class="muted">1~2분 뒤에 다시 확인해 주세요.</p>${retry}`);
+})();
+</script>
+</body>
+</html>

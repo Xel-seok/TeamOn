@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>팀온 · 체험판 작업실</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body class="room">
+<canvas id="scene"></canvas>
+
+<div class="panel" id="title"><b>팀온</b> <span id="teamName"></span> 작업실<div class="muted">로그인한 우리 조만 들어올 수 있어요</div></div>
+<div class="panel" id="members"></div>
+<div class="panel" id="status"></div>
+
+<!-- 휴대폰에서는 이 묶음이 '내 정보' 시트가 돼요 (PC에서는 각자 제자리에 떠 있어요) -->
+<div id="infoSheet">
+<div class="panel" id="lanternBox">
+  <h3>🏮 우리 작업실 <span id="lvl"></span></h3>
+  <div class="dots" id="dots"></div>
+  <div class="muted" id="lanternText"></div>
+</div>
+
+<div class="panel" id="tempBox">
+  <h3>🌡 내 팀플 온도 <span class="muted">나와 교수님만 보여요</span></h3>
+  <div><span class="big" id="tempVal"></span> <span id="tempDelta"></span></div>
+  <button class="linkbtn" id="btnWhy">이유 보기</button><button class="linkbtn" id="btnObj">이의 제기</button>
+</div>
+<div class="panel" id="alerts"><h3>🔔 나에게만 보이는 알림</h3><div id="alertList"></div></div>
+</div>
+
+<div class="panel" id="tasks">
+  <h3>📋 할 일 현황판 <span class="muted" id="taskCount"></span></h3>
+  <div id="taskList"></div>
+  <form class="addtask" id="addTask">
+    <input name="title" placeholder="새 할 일 (예: 발표 대본)" required>
+    <select name="assignee"></select>
+    <input name="due" type="date">
+    <button class="primary">추가</button>
+  </form>
+</div>
+
+<div class="panel" id="chat">
+  <h3>💬 <span id="chatTitle"></span> 채팅</h3>
+  <div id="chatList"></div>
+  <form id="chatForm"><button type="button" id="btnClip" title="자료 올리기">📎</button><input id="chatInput" placeholder="메시지 입력… (Enter)" autocomplete="off" enterkeyhint="send"><button class="primary">보내기</button></form>
+</div>
+
+<!-- 휴대폰용 이동 조이스틱 -->
+<div id="joy"><div id="joyKnob"></div></div>
+<div class="panel" id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스 드래그: 시점 회전 · 휠: 확대/축소</div>
+
+<div class="panel" id="toolbar">
+  <button id="btnMeeting"><span class="i">⏺</span><span id="meetingLabel">회의 시작</span></button>
+  <button id="btnTasks"><span class="i">📋</span>할 일</button>
+  <button id="btnChat" class="mobile-only"><span class="i">💬</span>채팅</button>
+  <button id="btnUpload" class="pc-only"><span class="i">📎</span>자료 올리기</button>
+  <button id="btnMinutes"><span class="i">📝</span>회의록</button>
+  <button id="btnInfo" class="mobile-only"><span class="i">🌡</span>내 정보</button>
+  <button id="btnOut"><span class="i">🚪</span>나가기</button>
+</div>
+<input type="file" id="fileInput" class="hidden">
+
+<div id="modalRoot"></div>
+
+<style>
+  #intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; text-align: center;
+    background: linear-gradient(160deg, #e9f3ec, #f8efe0); color: #222; transition: opacity .6s; }
+  #intro .card { background: #fff; border-radius: 20px; padding: 30px 26px; width: min(380px, 88vw); box-shadow: 0 12px 40px rgba(0,0,0,.12); }
+  #intro h1 { margin: 0 0 6px; color: #2e9b6a; }
+  #intro p { color: #555; line-height: 1.6; margin: 8px 0; }
+  #intro .spin { width: 34px; height: 34px; border: 4px solid #e3ece7; border-top-color: #2e9b6a; border-radius: 50%; margin: 14px auto; animation: r 1s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  #intro button { font: inherit; border: 0; border-radius: 10px; padding: 11px 20px; background: #2e9b6a; color: #fff; cursor: pointer; margin-top: 8px; }
+  #demoBadge { position: fixed; left: 14px; bottom: 62px; z-index: 7; background: #f0a23b; color: #222; font-weight: 700;
+    font-size: 12px; border-radius: 99px; padding: 4px 12px; }
+  body.mobile #demoBadge { top: calc(64px + env(safe-area-inset-top)); bottom: auto; left: 8px; }
+</style>
+<div id="intro"><div class="card">
+  <h1>팀온</h1>
+  <div id="introMsg"><div class="spin"></div><p>우리 조 작업실을 찾는 중이에요…</p></div>
+</div></div>
+<div id="demoBadge">체험판 · 예시 데이터</div>
+<script>
+  // 실제 고정 QR(go.html)과 같은 입장 과정을 보여 준 뒤 체험판 작업실로 들어가요 (주소 끝이 #바로입장 이면 건너뜀)
+  if (decodeURIComponent(location.hash) === '#바로입장') document.getElementById('intro').remove();
+  else setTimeout(() => {
+    document.getElementById('introMsg').innerHTML =
+      '<p><b>체험판 작업실</b>을 찾았어요!</p><p style="font-size:13px;color:#888">실제로는 가입 후 우리 조 작업실로 들어가요.<br>체험판은 가입 없이 3조 강다영이 되어 둘러봐요.<br>누른 결과는 새로 열면 처음으로 돌아가요.</p>' +
+      '<button id="enter">작업실 들어가기</button>';
+    document.getElementById('enter').onclick = () => {
+      const el = document.getElementById('intro'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600);
+    };
+  }, 1600);
+</script>
+<script src="demo-backend.js"></script>
+<script type="module" src="room.js"></script>
+</body>
+</html>

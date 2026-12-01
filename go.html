@@ -26,7 +26,7 @@
 // 팀온 서버(start-online.bat)가 켜지면 go.json 에 오늘의 주소를 적고, 이 페이지가 그 주소로 넘겨 줘요.
 const msg = document.getElementById('msg');
 const show = (html) => { msg.innerHTML = html; };
-const retry = '<button onclick="location.reload()">다시 확인</button>';
+const retry = '<button onclick="location.reload()">다시 확인</button><p style="margin-top:14px">기다리는 동안 <a href="demo/"><b>체험판 작업실</b></a>을 둘러볼 수 있어요 (가입 없이 바로 입장).</p>';
 const ago = (ts) => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 
 async function reachable(url) {

@@ -36,14 +36,26 @@ async function reachable(url) {
   catch { return false; } finally { clearTimeout(t); }
 }
 
+// 오늘 주소를 두 곳에서 동시에 읽고 더 최신 것을 써요.
+//  ① GitHub 저장소에서 바로 읽기: 서버를 켜자마자 반영돼요 (같은 인터넷에서 1시간에 60번까지)
+//  ② 이 웹사이트의 go.json: GitHub 웹페이지 갱신이 늦으면 몇 분 늦을 수 있어요 (횟수 제한 없음)
+async function fromRepo() {
+  const r = await fetch('https://api.github.com/repos/Xel-seok/TeamOn/contents/go.json?ref=main&t=' + Date.now(),
+    { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } });
+  if (!r.ok) throw new Error('repo ' + r.status);
+  return r.json();
+}
+async function fromSite() {
+  const r = await fetch('go.json?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('site ' + r.status);
+  return r.json();
+}
+
 (async () => {
-  let info;
-  try {
-    const r = await fetch('go.json?t=' + Date.now(), { cache: 'no-store' });
-    info = await r.json();
-  } catch {
-    return show(`<p>안내 정보를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</p>${retry}`);
-  }
+  const got = (await Promise.allSettled([fromRepo(), fromSite()]))
+    .filter((x) => x.status === 'fulfilled' && x.value).map((x) => x.value);
+  if (!got.length) return show(`<p>안내 정보를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</p>${retry}`);
+  const info = got.sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
   if (!info.open || !info.url) {
     return show(`<p>지금은 작업실이 <b>닫혀 있어요</b>.<br>작업실을 여는 사람이 서버를 켜면 들어올 수 있어요.</p>
       ${info.updated ? `<p class="muted">마지막으로 닫힌 때: ${ago(info.updated)}</p>` : ''}

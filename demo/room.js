@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 // 체험판(GitHub Pages)에서는 demo-backend.js 가 서버 대신 예시 데이터로 대답해요
 const DEMO = window.TEAMON_DEMO || null;
+const HOME_URL = 'https://xel-seok.github.io/TeamOn/';  // 나가기 → QR 홈 화면
 const token = DEMO ? 'demo' : localStorage.teamonToken;
 if (!DEMO && (!token || localStorage.teamonRole !== 'student')) location.href = '/';
 const $ = (id) => document.getElementById(id);
@@ -685,8 +686,9 @@ $('fileInput').onchange = async (e) => {
   e.target.value = '';
 };
 $('btnOut').onclick = () => {
-  if (DEMO) { if (confirm('체험을 처음부터 다시 할까요?')) location.reload(); return; }
-  if (confirm('로그아웃할까요?')) { localStorage.clear(); location.href = '/'; }
+  if (!confirm('작업실에서 나가 홈 화면으로 갈까요?')) return;
+  if (DEMO) { location.href = '../'; return; }
+  localStorage.clear(); location.href = HOME_URL;
 };
 
 refresh().then(connect);

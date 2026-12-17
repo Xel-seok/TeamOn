@@ -88,6 +88,7 @@
       alerts,
       live: { consent: st.consent && { by: NAMES[st.consent.by], need: st.consent.need, yes: st.consent.yes },
         meeting: st.meeting && { id: st.meeting.id, started: st.meeting.started, attendees: st.meeting.attendees } },
+      rooms: [{ id: '1', name: '1조', online: 3 }, { id: '2', name: '2조', online: 5 }, { id: '3', name: '3조', online: 4 }, { id: '4', name: '4조', online: 0 }],
       now: now(),
     };
   }

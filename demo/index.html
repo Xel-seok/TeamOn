@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>팀온 · 체험판 작업실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
@@ -12,46 +16,68 @@
 <body class="room">
 <canvas id="scene"></canvas>
 
-<div class="panel" id="title"><b>팀온</b> <span id="teamName"></span> 작업실<div class="muted">로그인한 우리 조만 들어올 수 있어요</div></div>
+<!-- 왼쪽 줄: 제목 · 할 일 · 알림 · 미니맵 -->
+<div class="col" id="leftCol">
+  <div class="panel" id="title">
+    <div class="ttl"><b>팀온</b> <span class="hand"><span id="teamName"></span> 가상 현실 작업실</span> <span class="chip3d">3D</span></div>
+    <div class="muted">이름만으로 바로 입장 · 우리 조만 함께해요</div>
+  </div>
+
+  <div class="panel" id="tasks">
+    <h3>📋 할 일 현황판 <span class="hl" id="taskCount"></span></h3>
+    <div class="muted sub">팀원 모두 볼 수 있어요 · 회의에서 AI가 자동 배정</div>
+    <div id="taskList"></div>
+    <button type="button" class="linkbtn" id="btnAddToggle">+ 할 일 추가</button>
+    <form class="addtask hidden" id="addTask">
+      <input name="title" placeholder="새 할 일 (예: 발표 대본)" required>
+      <select name="assignee"></select>
+      <input name="due" type="date">
+      <button class="primary">추가</button>
+    </form>
+  </div>
+
+  <div class="panel" id="alerts"><h3>🔔 나에게만 보이는 알림</h3><div id="alertList"></div></div>
+
+  <div class="spacer"></div>
+  <div class="bottomRow">
+    <div class="panel" id="minimap"><h3>🗺 조별 작업실 <span class="muted">미니맵</span></h3><div id="mapGrid"></div></div>
+    <div class="panel" id="keys">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</div>
+      <div><kbd>드래그</kbd> 시점 회전</div>
+      <div><kbd>휠</kbd> 확대/축소</div>
+    </div>
+  </div>
+</div>
+
 <div class="panel" id="members"></div>
 <div class="panel" id="status"></div>
 
-<!-- 휴대폰에서는 이 묶음이 '내 정보' 시트가 돼요 (PC에서는 각자 제자리에 떠 있어요) -->
-<div id="infoSheet">
-<div class="panel" id="lanternBox">
-  <h3>🏮 우리 작업실 <span id="lvl"></span></h3>
-  <div class="dots" id="dots"></div>
-  <div class="muted" id="lanternText"></div>
+<!-- 오른쪽 줄: 등불 · 온도 · 채팅 -->
+<div class="col" id="rightCol">
+  <div class="panel" id="lanternBox">
+    <h3 class="hand">🏮 우리 작업실 <span id="lvl"></span></h3>
+    <div class="dots" id="dots"></div>
+    <div class="muted" id="lanternText"></div>
+  </div>
+
+  <div class="panel" id="tempBox">
+    <h3>🌡 내 팀플 온도 <span class="muted">나와 교수님만 보여요</span></h3>
+    <div class="trow2"><span class="big" id="tempVal"></span><span id="tempDelta"></span></div>
+    <button class="linkbtn" id="btnWhy">이유 보기</button><button class="linkbtn" id="btnObj">이의 제기</button>
+  </div>
+
+  <div class="panel" id="chat">
+    <h3>💬 <span id="chatTitle"></span> 채팅 <span class="muted right">파일 · 회의록 포함</span></h3>
+    <div id="chatList"></div>
+    <form id="chatForm"><div class="inwrap"><input id="chatInput" placeholder="메시지 입력…" autocomplete="off" enterkeyhint="send"><button type="button" id="btnClip" title="자료 올리기">📎</button></div><button class="primary" id="btnSend" title="보내기">➤</button></form>
+  </div>
 </div>
 
-<div class="panel" id="tempBox">
-  <h3>🌡 내 팀플 온도 <span class="muted">나와 교수님만 보여요</span></h3>
-  <div><span class="big" id="tempVal"></span> <span id="tempDelta"></span></div>
-  <button class="linkbtn" id="btnWhy">이유 보기</button><button class="linkbtn" id="btnObj">이의 제기</button>
-</div>
-<div class="panel" id="alerts"><h3>🔔 나에게만 보이는 알림</h3><div id="alertList"></div></div>
-</div>
-
-<div class="panel" id="tasks">
-  <h3>📋 할 일 현황판 <span class="muted" id="taskCount"></span></h3>
-  <div id="taskList"></div>
-  <form class="addtask" id="addTask">
-    <input name="title" placeholder="새 할 일 (예: 발표 대본)" required>
-    <select name="assignee"></select>
-    <input name="due" type="date">
-    <button class="primary">추가</button>
-  </form>
-</div>
-
-<div class="panel" id="chat">
-  <h3>💬 <span id="chatTitle"></span> 채팅</h3>
-  <div id="chatList"></div>
-  <form id="chatForm"><button type="button" id="btnClip" title="자료 올리기">📎</button><input id="chatInput" placeholder="메시지 입력… (Enter)" autocomplete="off" enterkeyhint="send"><button class="primary">보내기</button></form>
-</div>
+<!-- 휴대폰에서는 등불·온도·알림이 이 '내 정보' 시트로 옮겨져요 -->
+<div id="infoSheet"></div>
 
 <!-- 휴대폰용 이동 조이스틱 -->
 <div id="joy"><div id="joyKnob"></div></div>
-<div class="panel" id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스 드래그: 시점 회전 · 휠: 확대/축소</div>
 
 <div class="panel" id="toolbar">
   <button id="btnMeeting"><span class="i">⏺</span><span id="meetingLabel">회의 시작</span></button>
@@ -75,9 +101,9 @@
   #intro .spin { width: 34px; height: 34px; border: 4px solid #e3ece7; border-top-color: #2e9b6a; border-radius: 50%; margin: 14px auto; animation: r 1s linear infinite; }
   @keyframes r { to { transform: rotate(360deg); } }
   #intro button { font: inherit; border: 0; border-radius: 10px; padding: 11px 20px; background: #2e9b6a; color: #fff; cursor: pointer; margin-top: 8px; }
-  #demoBadge { position: fixed; left: 14px; bottom: 62px; z-index: 7; background: #f0a23b; color: #222; font-weight: 700;
+  #demoBadge { position: fixed; left: 50%; transform: translateX(-50%); bottom: 116px; z-index: 7; background: #f0a23b; color: #222; font-weight: 700;
     font-size: 12px; border-radius: 99px; padding: 4px 12px; }
-  body.mobile #demoBadge { top: calc(64px + env(safe-area-inset-top)); bottom: auto; left: 8px; }
+  body.mobile #demoBadge { top: calc(64px + env(safe-area-inset-top)); bottom: auto; left: 8px; transform: none; }
 </style>
 <div id="intro"><div class="card">
   <h1>팀온</h1>

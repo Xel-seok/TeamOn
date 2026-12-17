@@ -620,7 +620,7 @@ function renderMap() {
     }
     return r.online ? `<div class="room-cell">${esc(r.name)} 🔒<div class="n">${r.online}명</div></div>`
       : `<div class="room-cell empty">${esc(r.name)}<div class="n">비어 있음</div></div>`;
-  }).join('');
+  }).join('') + '<div class="room-cell lobby soon" title="준비 중인 기능이에요">로비 <em>준비 중</em></div>';
 }
 
 // =====================================================================  회의 모드 (동의 → 녹음 → AI 회의록)

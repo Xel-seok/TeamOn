@@ -40,11 +40,12 @@
 
   <div class="spacer"></div>
   <div class="bottomRow">
-    <div class="panel" id="minimap"><h3>🗺 조별 작업실 <span class="muted">미니맵</span></h3><div id="mapGrid"></div></div>
+    <div class="panel" id="minimap"><h3>🗺 조별 작업실</h3><div id="mapGrid"></div></div>
     <div class="panel" id="keys">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</div>
       <div><kbd>드래그</kbd> 시점 회전</div>
       <div><kbd>휠</kbd> 확대/축소</div>
+      <div class="soon" title="준비 중인 기능이에요"><kbd>🥽</kbd> VR 연결 <em>준비 중</em></div>
     </div>
   </div>
 </div>
@@ -81,6 +82,7 @@
 
 <div class="panel" id="toolbar">
   <button id="btnMeeting"><span class="i">⏺</span><span id="meetingLabel">회의 시작</span></button>
+  <button id="btnCowork" class="pc-only soon" disabled title="준비 중인 기능이에요"><span class="i">🤝</span>같이 작업<em>준비 중</em></button>
   <button id="btnTasks"><span class="i">📋</span>할 일</button>
   <button id="btnChat" class="mobile-only"><span class="i">💬</span>채팅</button>
   <button id="btnUpload" class="pc-only"><span class="i">📎</span>자료 올리기</button>

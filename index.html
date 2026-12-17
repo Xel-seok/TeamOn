@@ -238,8 +238,8 @@ new ResizeObserver(chart).observe($("#scr"));
 let cur="start";
 function render(){const v=cur;const top=$("#top"),tabs=$("#tabs");
 if(v==="start"){top.innerHTML=`<span class="t">팀온</span>`;tabs.hidden=true}
-else if(v==="report"){top.innerHTML=`<button class="iconbtn" data-go="start" aria-label="처음으로">←</button><span class="t">${TITLE.report}<br><small>공익태 교수</small></span>`;tabs.hidden=true}
-else{top.innerHTML=`${["minutes","scan"].includes(v)?`<button class="iconbtn" data-go="home" aria-label="홈으로">←</button>`:`<svg width="30" height="30" viewBox="0 0 200 200" aria-hidden="true"><use href="#logo"/></svg>`}<span class="t">${TITLE[v]}</span><button class="iconbtn" data-act="reset">처음부터</button>`;
+else if(v==="report"){top.innerHTML=`<span class="t">${TITLE.report}<br><small>공익태 교수</small></span><button class="iconbtn" data-act="home0">처음 화면</button>`;tabs.hidden=true}
+else{top.innerHTML=`${["minutes","scan"].includes(v)?`<button class="iconbtn" data-go="home" aria-label="홈으로">←</button>`:`<svg width="30" height="30" viewBox="0 0 200 200" aria-hidden="true"><use href="#logo"/></svg>`}<span class="t">${TITLE[v]}</span><button class="iconbtn" data-act="home0">처음 화면</button>`;
 tabs.hidden=false;tabs.innerHTML=TABS.map(([k,l])=>`<button data-go="${k}" ${k===v||(k==="home"&&["minutes","scan"].includes(v))?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("")}
 $("#scr").innerHTML=V[v]();$("#scr").scrollTop=0;chart();
 const f=$("#file");if(f)f.addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{S.photo=r.result;startScan()};r.readAsDataURL(file)});
@@ -252,7 +252,8 @@ agree(){S.agree[ME]=true;render();const others=TEAM.filter(x=>x!==ME);others.for
 deny(){toast("한 명이라도 동의하지 않으면 녹음은 시작되지 않아요")},
 end(){S.meet="done";bump(0.2,"오프라인 회의 참석");bump(0.1,"회의에서 의견 제시");S.lan=Math.min(10,S.lan+1);
 S.extra.push({n:"3차 회의",d:"11월 19일 · 협업 강의실 (전원 동의 녹음)",miss:false,sum:["<span class='hl'>강다영: 도입부를 문제 상황부터 보여 주자고 제안</span>","발표 순서 확정 · 리허설 금요일 21시","대본 마무리 담당: 강다영"]});render();toast("AI 회의록이 만들어졌어요")},
-sample(){S.photo=null;startScan()},reset(){reset();toast("처음 상태로 돌아갔어요");go("home")}};
+sample(){S.photo=null;startScan()},reset(){reset();toast("처음 상태로 돌아갔어요");go("home")},
+home0(){reset();go("start");toast("학생/교수를 다시 고를 수 있어요")}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-act],[data-role]");if(!b)return;
 if(b.dataset.role){S.role=b.dataset.role;go(S.role==="prof"?"report":"home");return}
 if(b.dataset.go){go(b.dataset.go);if(innerWidth>860&&b.closest(".guide"))$("#scr").focus();return}
